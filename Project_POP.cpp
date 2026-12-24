@@ -15,6 +15,9 @@
 #include<iomanip>
 #include<string>
 #include<ctime>
+#include<cmath>
+#include<cstdlib>
+#include<limits>
 using namespace std;
 
 //Global Variables
@@ -40,7 +43,7 @@ drinksNM[3] = { "Nutella S'mores               ", "Strawberry Season            
 setmealFries[999], setmealBeverages[999], setmealB[999];
 double priceItemsBeef[10] = { 12.90, 14.90, 19.90, 15.90, 15.90, 18.90, 21.90, 18.90, 20.90, 15.90 }, priceItemsChicken[8] = { 12.90, 15.90, 21.90, 15.90, 18.90, 15.90, 18.90, 15.90 }, priceItemsVege[2] = { 14.90, 15.90 }, 
 priceItemsAddOns[13] = { 2.00,2.00,2.50,2.50,3.00,3.00,3.00,3.50,3.50,4.00,6.00,6.50,7.00 },
-priceItemsSides[11] = { 6.90,7.90,7.90,7.90,7.90,7.90,7.90,10.90,13.90,16.90,14.90 }, priceItemsDrinks[11] = { 5.90,5.90,5.90,5.90,6.90,6.90,6.90,6.90,11.90,11.90,11.90 }, setmealprice[100];
+priceItemsSides[11] = { 6.90,7.90,7.90,7.90,7.90,7.90,7.90,10.90,13.90,16.90,14.90 }, priceItemsDrinks[11] = { 5.90,5.90,5.90,5.90,6.90,6.90,6.90,6.90,11.90,11.90,11.90 }, setmealprice[999];
 int quantitybeef[10], quantitychicken[8],
 quantityvege[2],
 quantityaddons[13],
@@ -154,7 +157,7 @@ int main() {
                 if (order == 1) {
                 }
                 else {
-                    currenttotalPrice = totalpriceItems + totalpriceItems * 0.06;
+                    currenttotalPrice = round(totalpriceItems * 1.06 * 100) / 100; // whole cents, so paying the shown total works
                     payment = inputValidationPayment(currenttotalPrice);
                     receiptTemplate(currenttotalPrice, hour, minute, time, month, year, staff, totalpriceItems, day, payment);
                     summaryTotalSales += currenttotalPrice;
@@ -185,7 +188,7 @@ int main() {
                     summaryValue(4, setmealBev, setmealBevN, "SET MEAL BEVERAGES");
                     summaryValue(11, sidesItems, sidesItemsN, "SIDES");
                     summaryValue(8, drinks, drinksN, "OTHER DRINKS");
-                    summaryValue(3, drinks, drinksNM, "MILKSHAKES");
+                    summaryValue(3, drinksM, drinksNM, "MILKSHAKES");
                     cout << "\n\n\n";
                 }
                 else if (value == 2)
@@ -298,6 +301,7 @@ int inputValidation(string ask, int maxValue, int lower, string error)
     {
         cout << endl << ask << endl;
         cin >> value;
+        if (cin.eof() && cin.fail()) exit(0); // input closed
         cout << "\033[2J\033[1;1H";
         if (cin.fail() || value<lower || value>maxValue)
         {
@@ -330,12 +334,14 @@ int inputValidationQ(string ask)
     {
         cout << endl << ask << endl;
         cin >> value;
+        if (cin.eof() && cin.fail()) exit(0); // input closed
         cout << "\033[2J\033[1;1H";
         if (cin.fail())
         {
             cin.clear();
             cin.ignore(numeric_limits<streamsize>::max(), '\n');
             cout << "Invalid quantity.Please enter number for quantity";
+            value = 0;
         }
         else if (value < 1)
         {
@@ -344,7 +350,7 @@ int inputValidationQ(string ask)
             cout << "Invalid quantity.Please enter at least 1";
         }
         else {}
-    } while (cin.fail());
+    } while (value < 1);
     return value;
 }
 double inputValidationPayment(double currenttotalPrice) {
@@ -354,6 +360,7 @@ double inputValidationPayment(double currenttotalPrice) {
     {
         cout << ".\nEnter payment : RM";
         cin >> payment;
+        if (cin.eof() && cin.fail()) exit(0); // input closed
         if (cin.fail())
         {
             cin.clear();
@@ -505,6 +512,7 @@ void categoryFoodChoice(double& totalpriceItems)
         choice = choice - 1;
         quantitysides[choice] += value;
         sidesItems[choice] += value;
+        subCategoryFood[1] += 1;
     }
 }
 void categoryDrinksChoice(double& totalpriceItems)
@@ -517,7 +525,7 @@ void categoryDrinksChoice(double& totalpriceItems)
     cout << "2. Milkshakes" << endl;
     cout << "________________________________" << endl << endl;
     int value = inputValidation("Enter drinks code(1-2):", 2, 1, "drinks code");
-    subCategoryDrinks[value] += 1;
+    subCategoryDrinks[value - 1] += 1;
 
     if (value == 1)
     {
@@ -565,7 +573,7 @@ void categoryDrinksChoice(double& totalpriceItems)
         totalpriceItems = totalpriceItems + 11.9 * value;
         choice = choice - 1;
         quantitydrinksM[choice] += value;
-        drinks[choice] += value;
+        drinksM[choice] += value;
     }
 
 }
@@ -710,8 +718,6 @@ void addOns(double& totalpriceItems, int quantityburger, double priceItems)
 
     int count = 1;
     do {
-        int choiceAO[13] = { 0,0,0,0,0,0,0,0,0,0,0,0,0 };
-        int countAO = 0;
         int choice{};
         int value = inputValidation("Add-Ons for Burger " + to_string(count) + "?(1-Yes/2-No)", 2, 1, "choice");
         do {
@@ -752,8 +758,6 @@ void addOns(double& totalpriceItems, int quantityburger, double priceItems)
             else
             {
             }
-            countAO++;
-            choiceAO[countAO] = choice;
         } while (value == 1);
         count++;
     } while (count <= quantityburger);
@@ -772,7 +776,7 @@ void receiptTemplate(double currenttotalPrice, double hour, double minute, strin
     cout << "---------------------------------------------------------------------------------------------------------------------" << endl;
     cout << "                                                         INVOICE" << endl;
     cout << "---------------------------------------------------------------------------------------------------------------------" << setprecision(0) << endl;
-    cout << "Date        : " << day << "/" << month << "/" << year << "   " << hour << ":" << minute << " " << time << endl;
+    cout << "Date        : " << day << "/" << month + 1 << "/" << year + 1900 << "   " << hour << ":" << minute << " " << time << endl;
     cout << "Staff: " << staff << endl;
     cout << "Order ID: " << rand() << endl;
     cout << "---------------------------------------------------------------------------------------------------------------------" << endl;
@@ -794,7 +798,7 @@ void receiptTemplate(double currenttotalPrice, double hour, double minute, strin
     receiptCalculate(13, addonsN, priceItemsAddOns, quantityaddons);
     receiptCalculate(11, sidesItemsN, priceItemsSides, quantitysides);
     receiptCalculate(8, drinksN, priceItemsDrinks, quantitydrinksO);
-    receiptCalculate(3, drinksNM, priceItemsDrinks, quantitydrinksM);
+    receiptCalculate(3, drinksNM, priceItemsDrinks + 8, quantitydrinksM);
 
     cout << fixed << setprecision(2) << "---------------------------------------------------------------------------------------------------------------------" << endl;
     cout << "                                                                              Subtotal                           " << totalpriceitems << endl;
@@ -1085,7 +1089,6 @@ void rankingSummarys(int maxValue, int itemsQ[], string itemsN[], string itemsRa
         outer++;
     }
 
-    int index = 1;
     cout << "                          " << endl;
     cout << itemsRanking << endl;
     cout << "---------------------------------------------------" << endl;
